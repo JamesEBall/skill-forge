@@ -17,7 +17,7 @@ So the fix is almost never a word swap. The fix is to put the specific fact back
 
 1. Read the whole text. Write down, in one line, what it is supposed to tell the reader. If you can't, the problem is the content, and you should say so before polishing.
 2. Pass 1, content (rules C1 to C9). For each flagged sentence ask: what is the concrete claim? Keep the claim, drop the wrapper. If no claim survives, cut the sentence.
-3. Pass 2, sentences (rules L1 to L8).
+3. Pass 2, sentences (rules L1 to L9).
 4. Pass 3, formatting and chatter (rules F1 to F7, M1 to M5).
 5. Check for overcorrection (section "Do not overcorrect").
 6. Re-read against the original. Every fact, number, name, and caveat that mattered must still be there. Do not add facts you can't support. If a sentence needs a specific you don't have, ask for it or leave a visible question for the author; never invent one.
@@ -78,6 +78,11 @@ State Y. Keep the contrast only when someone actually asserted X.
 **L7. Punctuation tics.** No em dash with spaces around it used to punch up a clause. Use a comma, colon, parentheses, or a second sentence, whichever fits. But vary: text made only of commas and full stops, with every sentence 8 to 20 words long, is the newest tell.
 
 **L8. Allow the human constructions.** Models underuse these, so they are fine and often better: "there is", "it has", flat superlatives when true ("the first", "the only"), intensifiers and qualifiers ("very", "perhaps", "tends to"), and the occasional wordy phrase ("in order to", "the fact that").
+
+**L9. Negate the verb in null results.** Don't write "we found no X". Write "we did not find X", and join several items with "or": "we did not find X or Y", not "we found no X and no Y".
+Bad: "We found no effect of dose on response and no interaction with age."
+Good: "We did not find an effect of dose on response or an interaction with age."
+Same for "found no evidence of/that" ("did not find evidence of/that"). Keep the tense, the subject, and any qualifier or statistic attached to the result. Leave quotations and other authors' reported wording alone.
 
 ### Formatting
 
