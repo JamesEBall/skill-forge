@@ -616,7 +616,15 @@ def fetch_models(refresh=False):
 
 
 def selectable(models):
-    return [m for m in models if m["picker"] and m["type"] == "chat" and m["policy"] != "disabled"]
+    """Chat models this account can run.
+
+    Paid plans mark them with model_picker_enabled. Copilot Free reports that flag as false for
+    every model, so when no model carries it, fall back to the ones whose policy is enabled.
+    """
+    chat = [m for m in models if m["type"] == "chat" and m["policy"] != "disabled"]
+    if any(m["picker"] for m in chat):
+        return [m for m in chat if m["picker"]]
+    return [m for m in chat if m["policy"] == "enabled"]
 
 
 def current_default():
@@ -640,6 +648,7 @@ def models_tool(args):
         flt = (args.get("filter") or "").lower()
         shown = [m for m in shown if flt in f"{m['id']} {m['name']} {m['vendor']} {m['category']}".lower()]
         rows = []
+        ok_ids = {m["id"] for m in selectable(models)}
         for m in sorted(shown, key=lambda m: (str(m["vendor"]), str(m["id"]))):
             bits = [m["id"] + (" *" if m["id"] == cur else ""), str(m["vendor"]), str(m["category"] or "-"),
                     f"price:{m['price'] or '-'}", f"ctx:{(m['context'] or 0) // 1000}k"]
@@ -647,11 +656,13 @@ def models_tool(args):
                 bits.append("effort:" + "/".join(m["efforts"]))
             if m["preview"]:
                 bits.append("preview")
-            if not m["picker"]:
+            if m["id"] not in ok_ids:
                 bits.append("(not selectable)")
             rows.append("  ".join(bits))
-        ok_ids = {m["id"] for m in selectable(models)}
-        head = f"{len(rows)} model(s) usable on this account (also: auto). default: {cur or '(unset)'}"
+        usable = sum(1 for m in shown if m["id"] in ok_ids)
+        head = f"{usable} model(s) usable on this account (also: auto). default: {cur or '(unset)'}"
+        if len(rows) != usable:
+            head += f"\n{len(rows)} chat model(s) listed; the rest are marked (not selectable)."
         if cur and cur != "auto" and cur not in ok_ids:
             head += (f"\nWARNING: the saved default '{cur}' is not usable on this account, so runs without a "
                      "model fail. Fix with action=set_default.")
