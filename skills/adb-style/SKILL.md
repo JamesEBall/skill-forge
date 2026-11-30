@@ -1,6 +1,6 @@
 ---
 name: adb-style
-description: Review a draft against the Asian Development Bank (ADB) Handbook of Style and Usage (2024 edition) and rewrite it to comply. Covers clear writing, abbreviations, ADB member names, capitalization, currencies, dates, numbers, ranges, punctuation, lists, footnote references, tables, figures, and nondiscriminatory language. Use when asked to check, edit, copyedit, or "ADB-style" a document, or when drafting anything for ADB - Board documents (RRPs, TA reports, CPS, concept papers), publications, working papers, consultant reports, briefs, web or social media text.
+description: Review a draft against the Asian Development Bank (ADB) Handbook of Style and Usage (2024 edition) and rewrite it to comply. Covers clear writing, abbreviations, ADB member names, capitalization, currencies, dates, numbers, ranges, punctuation, lists, footnote references, tables, figures, and nondiscriminatory language. Edits Word (.docx) files with tracked changes and comments, and includes a checker script that counts abbreviations per part. Use when asked to check, edit, copyedit, proofread, or "ADB-style" a document, or when drafting anything for ADB - Board documents (RRPs, TA reports, CPS, concept papers), publications, working papers, consultant reports, briefs, web or social media text.
 ---
 
 # ADB Style
@@ -12,17 +12,43 @@ The job has two halves: review the content, then change it. Do both. A list of p
 ## Procedure
 
 1. **Fix the scope.** Work out what kind of document it is: Board document (RRP, TA report, CPS, concept paper, completion report), publication (book, report, working paper), web page, social media post, or something else. Text rules apply to all of them. The layout rules (heading numbering, paragraph numbering, font sizes, page numbers, table format) are mandatory only for Board documents; publications may follow them. If the type is unclear and it matters, assume a Board document's text rules and leave the layout alone.
-2. **Read the whole text once before changing anything.** While reading, build three inventories:
-   - every abbreviation, with how often it appears in each part (front matter, main text, each appendix, each table, figure, and box);
+2. **Pick the edit depth** from "Edit depth" below: mechanical, copyedit, or substantive. Copyedit is the default.
+3. **Read the whole text once before changing anything.** While reading, build two inventories:
    - every ADB member, country, organization, project, and currency named;
    - every date, year range, number with a unit, and citation.
-3. **Run the linter on long texts** (optional, plain text or Markdown): `python3 scripts/adb_lint.py FILE`. It prints candidate violations by line. It cannot see context, so treat each hit as a question, and do not treat a clean run as a pass.
-4. **Review.** Go through the checklist below section by section and note each violation with its location.
-5. **Revise.** Apply the fixes in this order, because earlier passes remove text that later passes would otherwise polish: clear writing, then names and terminology, then abbreviations, then mechanics (numbers, dates, currencies, ranges, punctuation, capitalization), then lists, cross-references, footnotes, tables, and figures.
-6. **Recheck the result.** Abbreviations are the usual casualty of editing: after cuts, recount each one against the three-uses rule and make sure the first appearance in each part is still the spelled-out one.
-7. **Deliver** three things: the revised text in the same format it arrived in; a short change summary grouped by rule (not line by line, unless asked); and a list of queries for the author covering anything in "Flag, do not guess".
+4. **Run the checker:** `python3 scripts/adb_lint.py FILE` (add `--board` for a Board document). It reads .md, .txt, and .docx; save pasted text to a temporary file first. It prints candidate violations in document order, then a count of every abbreviation in each part (main text, each appendix, each table) with flags for the three-uses rule, late or missing definitions, two-letter abbreviations, wrong expansions, and abbreviations in headings. Use that count instead of counting by hand. The checker cannot see context, so treat each hit as a question, and do not treat a clean run as a pass. It cannot tell front matter, figures, or boxes from the text around them; check abbreviations there by eye.
+5. **Review.** Go through the checklist below section by section and note each violation with its location.
+6. **Revise** at the chosen depth. Apply the fixes in this order, because earlier passes remove text that later passes would otherwise polish: clear writing, then names and terminology, then abbreviations, then mechanics (numbers, dates, currencies, ranges, punctuation, capitalization), then lists, cross-references, footnotes, tables, and figures.
+7. **Recheck the result.** Abbreviations are the usual casualty of editing. Run `python3 scripts/adb_abbr.py FILE` on the revised text and clear or query every flag: after cuts, a term may have dropped below three uses, or its first appearance may no longer be the spelled-out one.
+8. **Deliver** three things: the revised text in the same format it arrived in; a short change summary grouped by rule (not line by line, unless asked); and a list of queries for the author covering anything in "Flag, do not guess".
 
-When the input is a file (.docx, .md, .tex), edit the file and keep its structure, numbering, and markup. When asked only to review, stop after step 4 and report findings with the proposed fix for each.
+When the input is a .md or .tex file, edit the file and keep its structure, numbering, and markup. For a .docx, follow "Word files" below. When asked only to review, stop after step 5 and report findings with the proposed fix for each.
+
+## Edit depth
+
+How much to change depends on what was asked. Name the depth on the first line of the change summary.
+
+| Depth | Use when the request is | What changes |
+| --- | --- | --- |
+| Mechanical | "check", "proofread", "make this compliant", "ADB-style this"; or the text is already cleared, approved, or legal in nature | Checklist sections 2–13 only. Reword only where a rule forces it, such as a sentence that starts with a numeral. |
+| Copyedit (default) | "edit", "copyedit", "review and fix", or nothing more specific | Mechanical, plus the phrase-level items in section 1. No sentence is removed, moved, or merged. |
+| Substantive | "tighten", "shorten", "cut", "rewrite", "edit heavily", or a word or page limit is given | Copyedit, plus the document-level items in section 1. |
+
+At mechanical and copyedit depth, do not apply document-level changes. List the few that would help most under "Suggested cuts", each with its location and roughly what it saves, and leave the decision to the author. If the request does not make the depth clear, use copyedit and say so; do not stop to ask.
+
+## Word files (.docx)
+
+Authors expect a redline they can accept or reject, so edit the file itself.
+
+- Load the docx skill and use its tracked-changes workflow. Never rebuild the document from extracted text: that loses styles, automatic numbering, footnotes, and cross-reference fields.
+- Work on a copy named `<original name>_ADB-edit.docx` beside the original. Leave the original untouched.
+- Make every change a tracked change, authored "Claude" unless told otherwise. Keep each change as small as the rule needs (replace "Laos", not the sentence), so the author can accept or reject one rule at a time. At substantive depth a rewritten sentence is one change.
+- Put each author query in a Word comment anchored on the text it concerns, starting "Query:". Repeat the queries in the reply.
+- Footnotes are text: check and edit them too.
+- Leave alone: tracked changes and comments already in the file (edit on top of them; never accept or reject them), field codes (cross-references, table of contents, page numbers), automatic paragraph and heading numbering, styles, and section breaks. If a cross-reference field is wrong, say so in a comment rather than typing over it. Apply layout rules (fonts, heading format, table rules) only when asked; otherwise list them in the change summary.
+- The checker reads the body, tables, and footnotes of a .docx with tracked changes treated as accepted, so run it on the original to find problems and on the edited copy to confirm the result. Its "line" is a block number (paragraph or table row); `python3 scripts/adb_text.py FILE.docx` prints the numbered blocks. It does not read headers, footers, text boxes, or comments.
+- In the reply give the path of the edited file, the change summary, and the queries. Do not paste the full revised text.
+- If the file cannot be edited (no docx skill, a protected file, or a PDF), do a review only: a findings table keyed to block or page numbers, and say why the file was not changed.
 
 ## Do not change
 
@@ -52,16 +78,25 @@ Put these in the author queries instead of inventing an answer:
 
 ### 1. Clear writing
 
-- Cut. Almost every ADB document can lose 10% with no loss of meaning. Remove repetition, tangents, and "This paper is organized as follows" paragraphs.
-- Active voice with a named actor. "Surveys were carried out in 2023" becomes "The council carried out surveys in 2023". If the actor is unknown, query it.
+Not applied at mechanical depth.
+
+Phrase level (copyedit and substantive depth):
+
+- Active voice with a named actor. "Surveys were carried out in 2023" becomes "The council carried out surveys in 2023". If the text does not say who the actor is, query it; do not invent one.
 - Third person in Board documents. "We project" becomes "ADB projects"; "our guidelines" becomes "ADB guidelines".
 - No clichés: level playing field, on the ground, hit the ground running, silver bullet, going forward.
 - No jargon or ADB slang: piggybacked TA (attached TA), knowledge products (say what they are), South–South (among developing members).
 - Drop filler nouns: "at the city level" becomes "in cities"; "during the implementation stage" becomes "during implementation"; "transport sector workers" becomes "transport workers"; "private sector companies" becomes "private companies".
 - Replace wordy phrases and redundancies (in order to, due to the fact that, a total of, existing, each and every, whether or not). Full lists in `references/word-lists.md`.
 - Vary overused verbs: address, develop, enhance, facilitate, identify, improve, appropriate, capacity development. Use the precise word.
+
+Document level (substantive depth; at other depths suggest, do not apply):
+
+- Cut. Almost every ADB document can lose 10% with no loss of meaning. Remove repetition, tangents, and "This paper is organized as follows" paragraphs.
 - Short paragraphs.
-- Web: half the words, meaningful headings, bulleted lists, one idea per paragraph, conclusion first. Social media: short and plain, abbreviations need not be spelled out, member-name rules still apply.
+- Web: half the words, meaningful headings, bulleted lists, one idea per paragraph, conclusion first.
+
+Social media, at any depth: short and plain, abbreviations need not be spelled out, member-name rules still apply.
 
 ### 2. ADB, members, and places
 
@@ -233,13 +268,18 @@ Unless the user asks for something else:
 
 ```
 ## Revised text
-<the full corrected text>
+<the full corrected text; for a file, the path of the edited file instead>
 
 ## Changes
+Depth: <mechanical | copyedit | substantive>
 - Abbreviations: <what changed, with one example>
 - Member names: ...
 - Numbers and dates: ...
 (only the groups that had changes)
+
+## Suggested cuts
+(mechanical and copyedit depth only, and only if there are any)
+1. <location>: <what could go or be restructured, and roughly what it saves>
 
 ## Queries for the author
 1. <location>: <what is missing or ambiguous, and what is needed>
@@ -254,4 +294,7 @@ For a review-only request, replace "Revised text" with a findings table: locatio
 - `references/abbreviations.md`: common ADB abbreviations with exact expansions, article usage, units of measurement.
 - `references/citations.md`: footnote reference models for every source type.
 - `references/tables-and-layout.md`: tables, figures, boxes, headings, appendixes, glossary, page numbers, photo captions.
-- `scripts/adb_lint.py`: regex linter for mechanical checks.
+- `scripts/adb_lint.py`: the checker. Regex rules for mechanical checks, followed by the abbreviation count. Options: `--board`, `--only RULES`, `--skip RULES`, `--no-abbr`.
+- `scripts/adb_abbr.py`: the abbreviation count on its own, per part, checked against `references/abbreviations.md`.
+- `scripts/adb_text.py`: how .docx files are read; run it on a file to print the numbered blocks the checker sees.
+- `scripts/test_adb_lint.py`: regression tests. Run after changing any rule, and add a case for every false positive or miss that gets fixed.
