@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Rewrite text so it stops reading like AI output. Applies a "Naughty List" of rules distilled from Wikipedia's "Signs of AI writing" field guide (puffery, -ing tails, "not just X but Y", rule of three, AI vocabulary, chatbot chatter, hedging disclaimers, markdown tics). Use when asked to un-slop, de-slop, humanize, or "make this sound less like AI", and as a self-check before delivering prose the user will publish or send under their own name (emails, reports, posts, docs, READMEs, commit and PR text).
+description: Rewrite text so it stops reading like AI output. Applies a "Naughty List" of rules distilled from Wikipedia's "Signs of AI writing" field guide (puffery, -ing tails, "not just X but Y", rule of three, AI vocabulary, short signpost sentences, chatbot chatter, hedging disclaimers, markdown tics). Includes a checker script that flags candidates and reports sentence-length statistics. Use when asked to un-slop, de-slop, humanize, or "make this sound less like AI", and as a self-check before delivering prose the user will publish or send under their own name (emails, reports, posts, docs, READMEs, commit and PR text).
 ---
 
 # Unslop
@@ -16,14 +16,47 @@ So the fix is almost never a word swap. The fix is to put the specific fact back
 ## Procedure
 
 1. Read the whole text. Write down, in one line, what it is supposed to tell the reader. If you can't, the problem is the content, and you should say so before polishing.
-2. Pass 1, content (rules C1 to C9). For each flagged sentence ask: what is the concrete claim? Keep the claim, drop the wrapper. If no claim survives, cut the sentence.
-3. Pass 2, sentences (rules L1 to L8).
-4. Pass 3, formatting and chatter (rules F1 to F7, M1 to M5).
-5. Check for overcorrection (section "Do not overcorrect").
-6. Re-read against the original. Every fact, number, name, and caveat that mattered must still be there. Do not add facts you can't support. If a sentence needs a specific you don't have, ask for it or leave a visible question for the author; never invent one.
-7. Return the rewritten text. Add a change note only if the user asked for one or you cut something they may want back, and keep it to what changed in substance.
+2. Pick the edit depth from "Edit depth" below. Standard is the default.
+3. Run the checker: `python3 scripts/unslop_lint.py FILE` (reads .md, .txt, and .tex; save pasted text to a temporary file first). It prints candidate hits in document order, then sentence statistics. Treat each hit as a question. The checker cannot judge emptiness, so a clean run is not a pass.
+4. Pass 1, content (rules C1 to C9). For each flagged sentence ask: what is the concrete claim? Keep the claim, drop the wrapper. If no claim survives, cut the sentence.
+5. Pass 2, sentences (rules L1 to L11).
+6. Pass 3, formatting and chatter (rules F1 to F7, M1 to M5).
+7. Check for overcorrection (section "Do not overcorrect").
+8. Re-read against the original. Every fact, number, name, and caveat that mattered must still be there. Do not add facts you can't support. If the text states its own length (a word count line, "a 500-word summary"), update it.
+9. Run the checker again on the result. Editing creates tells as well as removing them: splitting a sentence to remove a dash leaves a short sentence behind (L10, L11). Compare the two sets of statistics; the share of short sentences should not have gone up.
+10. Deliver in the format under "Output".
 
-When editing someone else's writing, keep their voice, dialect, and deliberate choices. Fix slop, not style.
+When the input is a file, edit the file and keep its structure and markup. When asked only to review, stop after step 3, add what the checker cannot see, and report findings with a proposed fix for each.
+
+## Edit depth
+
+How much to change depends on what was asked. Name the depth on the first line of the change note.
+
+| Depth | Use when | What changes |
+| --- | --- | --- |
+| Light | "check", "proofread", "tidy"; the author wrote or rewrote the text themselves; the text is approved or about to be submitted | Fix the tells at phrase level. No sentence is cut. Sentences are joined only where one of them is a signpost (L10). |
+| Standard (default) | "unslop", "de-slop", "humanize", or nothing more specific | Light, plus rewriting sentences around their facts and cutting sentences with no claim under them. |
+| Heavy | "rewrite", "tighten", "cut", or a word limit is given | Standard, plus restructuring paragraphs and removing repetition across the piece. |
+
+If someone drafted with a model and then edited the draft by hand, their edits are the part to protect. Compare with the earlier version when there is one, use light depth on what they changed, and fix errors there without restoring the model's wording.
+
+## Do not change
+
+- Quoted material, titles of cited works, and official names.
+- Numbers, dates, and data.
+- Terms of art, and wording a brief, rubric, or template requires (section names, a required roadmap paragraph, a declaration).
+- The author's own recent edits, beyond fixing errors in them.
+- Dialect and spelling convention. Do not move British text to American spelling or the reverse.
+
+## Flag, do not guess
+
+Put these in queries for the author instead of inventing an answer:
+
+- A sentence that needs a specific you do not have (a date, a name, a number, a source).
+- A claim about the thing being described that you inferred and did not check. A flag in a config file or an old screenshot is not evidence of what the finished thing does.
+- A source cited from memory or through another document's summary of it.
+- A cut that would remove substance, not padding.
+- A statement in the author's name about how the text was produced. That is theirs to write.
 
 ## The Naughty List
 
@@ -67,6 +100,7 @@ Take this list literally. A synonym of a listed word is not suspect, and swappin
 - "not just X, but Y" / "not only X but also Y" / "doesn't just X; it Y"
 - "it's not X, it's Y" / "not X, but Y" / "no X, no Y, just Z"
 - "Y rather than X" / "Rather than X, it Y" (the form current models favor)
+- Across two sentences: "The engine is not what is new. What is new is the gearbox."
 State Y. Keep the contrast only when someone actually asserted X.
 
 **L4. No reflexive triples.** Don't reach for three adjectives or three short phrases to sound complete ("clarity, flow, and readability"). List what is actually there: one item, two, or five. Same for "X, Y, and other Z".
@@ -75,9 +109,26 @@ State Y. Keep the contrast only when someone actually asserted X.
 
 **L6. Plain verbs.** wrote, not authored. Used, not utilized. Moved, not relocated. Tried, not attempted. Died, not passed away.
 
-**L7. Punctuation tics.** No em dash with spaces around it used to punch up a clause. Use a comma, colon, parentheses, or a second sentence, whichever fits. But vary: text made only of commas and full stops, with every sentence 8 to 20 words long, is the newest tell.
+**L7. Punctuation tics.** No em dash with spaces around it used to punch up a clause, and no spaced hyphen or en dash standing in for one ("the site is crowded - but that is the point"). Use a comma, a colon, parentheses, or a conjunction, whichever fits; see L11 before reaching for a full stop. But vary: text made only of commas and full stops, with every sentence 8 to 20 words long, is the newest tell.
 
 **L8. Allow the human constructions.** Models underuse these, so they are fine and often better: "there is", "it has", flat superlatives when true ("the first", "the only"), intensifiers and qualifiers ("very", "perhaps", "tends to"), and the occasional wordy phrase ("in order to", "the fact that").
+
+**L9. Negate the verb in null results.** Don't write "we found no X". Write "we did not find X", and join several items with "or": "we did not find X or Y", not "we found no X and no Y".
+Bad: "We found no effect of dose on response and no interaction with age."
+Good: "We did not find an effect of dose on response or an interaction with age."
+Same for "found no evidence of/that" ("did not find evidence of/that"). Keep the tense, the subject, and any qualifier or statistic attached to the result. Leave quotations and other authors' reported wording alone.
+
+**L10. No signpost sentences.** A short sentence that only announces what the next sentence will say, or restates the last one as a punchline, carries nothing. Fold it into the sentence that has the fact, or cut it.
+- Announcers: "The survey also shows where the difference lies." "The second is cost." "There are smaller problems as well." "Engineers face the reverse problem." "Two further factors limit this approach."
+- Punchlines: "The driver has to be told." "Ours would be no different." "That is the point."
+Bad: "The survey also shows where the difference lies. The bridges themselves are not what changed. What changed is the traffic on them: heavier lorries, more of them, and at night."
+Good: "The survey also shows that what changed is the traffic on the bridges: heavier lorries, more of them, and at night."
+The test: delete the short sentence and read on. If nothing is lost, it was a signpost. A short sentence that carries a fact ("The bridge has 29 piers.") is fine, and so is an opening line that states the thesis. The checker flags every sentence of 10 words or fewer that has no number, name, or citation, and reports the share of short sentences; more than about one in five is worth a second look.
+
+**L11. Join, don't chop.** When a rule removes a dash, a semicolon, or a filler connective, do not leave two short declaratives behind. Join the clauses with the word that states how they relate: because, so, although, whereas, which. A colon works when the second clause is the content of the first.
+Bad: "The design also meets the second requirement. The deck drains to both sides."
+Good: "The design also meets the second requirement, because the deck drains to both sides."
+Clear-writing guides say to prefer short sentences. Applied to model prose, that advice produces L10. Aim for sentences of mixed length, with each sentence long enough to carry its own reason.
 
 ### Formatting
 
@@ -92,7 +143,7 @@ State Y. Keep the contrast only when someone actually asserted X.
 ### Chatter and meta
 
 **M1. No chat residue in the deliverable.** Certainly!, Of course!, Great question, You're absolutely right, Here is a..., I hope this helps, Let me know if..., Would you like me to..., "be sure to verify before publishing".
-**M2. No announcing.** Cut "In this section we will discuss". Say the thing.
+**M2. No announcing.** Cut "In this section we will discuss". Say the thing. Exception: keep a roadmap where the genre or the brief requires one (the plan paragraph of an academic essay, the summary of a report), and write it as plain claims about what each part shows.
 **M3. No customer-service voice.** "I have carefully reviewed", "I apologize for any inconvenience", "please point out any specific issues and I will address them", "let's work together". Say what you did or what you think.
 **M4. Change summaries say what changed.** For commit messages, PR descriptions, edit notes, and changelogs:
 - Name the actual change ("added the 2024 results table"), not virtues ("improved clarity, flow, and neutrality").
@@ -110,7 +161,25 @@ State Y. Keep the contrast only when someone actually asserted X.
 - Don't add fake humanity: no invented anecdotes, typos, slang, or forced informality.
 - These are not signs of AI and need no fixing: correct grammar, formal or academic register, a mix of casual and technical tone, an isolated transition word, plain or "bland" prose.
 - Technical precision outranks style. Never loosen a number, a caveat that changes what the reader should do, or a term of art to satisfy a rule here.
+- Don't merge every short sentence. One that carries a fact, opens the piece, or lands a real conclusion can stay. The aim is mixed length, with no run of three or four short ones.
+- Don't fix a tell with its neighbour. Replacing a dash with a full stop trades L7 for L10. Replacing "not X but Y" with "Y rather than X" trades one form of L3 for another.
+- Apply a house style guide only as far as it fits the text. Take its clear-writing and consistency rules; leave its institution-specific ones (spelling convention, person, naming) unless the text is for that institution.
 - Passing this list does not make text good. It still has to be accurate and say something.
+
+## Output
+
+Unless the user asks for something else:
+
+- The revised text in the format it arrived in. For a file, edit the file and give its path.
+- A change note only if the user asked for one or you cut something they may want back. First line: the depth. Then what changed, grouped by rule, with one before-and-after example per group. Say what changed in substance (M4).
+- Queries for the author: everything from "Flag, do not guess", each with its location.
+
+If the text lives where someone else is editing it (a shared document, a synced project), fetch the current version immediately before you write, and stop if it differs from the one you edited. Keep a copy of the version you replaced.
+
+## Scripts
+
+- `scripts/unslop_lint.py`: the checker. Regex rules for C1, C2, C4, C6, C8, C9, L1, L2, L3, L6, L7, L9, L10, M1, M2, M5, and F7, a short-sentence check for L10, and sentence statistics. Options: `--only RULES`, `--skip RULES`, `--no-stats`. It skips quotations of four words or more, and in .tex files it skips the preamble, comments, figures, citations, and list items.
+- `scripts/test_unslop_lint.py`: regression tests. Run after changing any rule, and add a case for every false positive or miss that gets fixed.
 
 ## Quick example
 
