@@ -1,11 +1,13 @@
 ---
 name: unslop
-description: Rewrite text so it stops reading like AI output. Applies a "Naughty List" of rules distilled from Wikipedia's "Signs of AI writing" field guide (puffery, -ing tails, "not just X but Y", rule of three, AI vocabulary, short signpost sentences, chatbot chatter, hedging disclaimers, markdown tics). Includes a checker script that flags candidates and reports sentence-length statistics. Use when asked to un-slop, de-slop, humanize, or "make this sound less like AI", and as a self-check before delivering prose the user will publish or send under their own name (emails, reports, posts, docs, READMEs, commit and PR text).
+description: Rewrite text so it stops reading like AI output. Applies a "Naughty List" of rules distilled from Wikipedia's "Signs of AI writing" field guide (puffery, -ing tails, "not just X but Y", rule of three, AI vocabulary, short signpost sentences, chatbot chatter, hedging disclaimers, source-narration, markdown tics, invented or chatbot-tagged citations). Includes a checker script that flags candidates and reports sentence-length statistics. Use when asked to un-slop, de-slop, humanize, or "make this sound less like AI", and as a self-check before delivering prose the user will publish or send under their own name (emails, reports, posts, docs, READMEs, commit and PR text).
 ---
 
 # Unslop
 
-Source: Wikipedia, "Wikipedia:Signs of AI writing" (WikiProject AI Cleanup), read November 2026. That page is a field guide for spotting AI text. This skill turns it around and uses it as an editing checklist.
+Source: Wikipedia, "Wikipedia:Signs of AI writing" (WikiProject AI Cleanup), revision 1388199657, read 2 December 2026. That page is a field guide for spotting AI text. This skill turns it around and uses it as an editing checklist.
+
+As of late 2026 the page names the commonest signs in new text as: markdown, change summaries written by a model, hedging disclaimers about what the sources say, vague "connection" or "association", and stress on how a subject is identified in records and listings (F3/F6, M4, C6, C3, C5). Older tells such as brochure prose, "In conclusion", and spaced em dashes now turn up less, because current models avoid them.
 
 ## The one idea behind every rule
 
@@ -20,7 +22,7 @@ So the fix is almost never a word swap. The fix is to put the specific fact back
 3. Run the checker: `python3 scripts/unslop_lint.py FILE` (reads .md, .txt, and .tex; save pasted text to a temporary file first). It prints candidate hits in document order, then sentence statistics. Treat each hit as a question. The checker cannot judge emptiness, so a clean run is not a pass.
 4. Pass 1, content (rules C1 to C9). For each flagged sentence ask: what is the concrete claim? Keep the claim, drop the wrapper. If no claim survives, cut the sentence.
 5. Pass 2, sentences (rules L1 to L11).
-6. Pass 3, formatting and chatter (rules F1 to F7, M1 to M5).
+6. Pass 3, formatting, citations, and chatter (rules F1 to F7, R1 to R4, M1 to M5).
 7. Check for overcorrection (section "Do not overcorrect").
 8. Re-read against the original. Every fact, number, name, and caveat that mattered must still be there. Do not add facts you can't support. If the text states its own length (a word count line, "a 500-word summary"), update it.
 9. Run the checker again on the result. Editing creates tells as well as removing them: splitting a sentence to remove a dash leaves a short sentence behind (L10, L11). Compare the two sets of statistics; the share of short sentences should not have gone up.
@@ -63,55 +65,62 @@ Put these in queries for the author instead of inventing an answer:
 ### Content
 
 **C1. No significance inflation.** Don't say a thing is important, pivotal, a turning point, a testament, part of a broader movement, or that it left a mark. State what happened and let the reader judge.
-Watch: stands as, serves as a reminder, a testament to, pivotal/crucial/key role or moment, underscores its importance, reflects broader, enduring/lasting legacy, setting the stage for, marks a shift, evolving landscape, indelible mark, deeply rooted, "this distinction matters because".
-Also cut: "has sparked debate", "raises questions about", "prompted broader reflection", and the move where you concede something is minor and then explain its importance anyway.
+Watch: stands as, serves as a reminder, a testament to, pivotal/crucial/vital/significant/key role or moment, key turning point, underscores/highlights its importance, reflects broader, forms part of the wider, enduring/lasting legacy, setting the stage for, marking/shaping the, marks a shift, evolving landscape, focal point, indelible mark, deeply rooted, "this distinction matters because".
+Also cut: "has sparked debate", "has shaped conversations/discussions about", "raises questions about", "prompted broader reflection", "started discussions about X, Y, and Z", and the move where you concede something is minor and then explain its importance anyway.
 
 **C2. No analysis tail.** Don't end a sentence with a comma and an -ing phrase that interprets the fact you just gave.
 Bad: "The station has six platforms, reflecting its continued relevance to regional transport."
 Good: "The station has six platforms."
-Watch: highlighting, underscoring, emphasizing, reflecting, symbolizing, showcasing, ensuring, fostering, contributing to, demonstrating, illustrating, "valuable insights", "resonates with", "aligns with".
+Watch: highlighting, underscoring, emphasizing, reflecting, symbolizing, showcasing, ensuring, fostering, cultivating, encompassing, enhancing, contributing to, demonstrating, illustrating, "valuable insights", "resonates with", "aligns with".
 
-**C3. Say the relationship.** "Was associated with", "in connection with", "connected to", "linked to" hide what actually happened. Write "was the CEO", "taught violin there", "funded it".
+**C3. Say the relationship.** "Was associated with", "particularly/widely associated with", "in association with", "in connection with", "connected to", "linked to" hide what actually happened. Write "was the CEO", "taught violin there", "funded it".
 
-**C4. Name who said it.** No "experts argue", "observers note", "industry reports suggest", "critics say", "is widely regarded", "described in scholarship as". Name the source or drop the claim. Don't turn one source into "several". Don't write "such as" before a list that is in fact complete.
+**C4. Name who said it.** No "experts argue", "observers (have) note(d)/cited", "industry reports suggest", "(some) critics say/argue", "is widely regarded", "described in scholarship as". Name the source or drop the claim. Don't turn one source into "several sources" or "several publications". Don't write "such as" before a list that is in fact complete.
 
-**C5. Don't narrate the sources.** Give what the source says, not the fact that sources exist. Cut "featured in X, Y, and other outlets", "documented across national and regional media", "independent coverage", "his official profile identifies him as", "records list". Write the fact and cite it.
+**C5. Don't narrate the sources.** Give what the source says, not the fact that sources exist or how they classify the subject.
+- Coverage: cut "featured/profiled/cited in X, Y, and other outlets", "documented across national and regional media", "trade publications", "music/business/tech outlets", "independent coverage".
+- Records and listings: cut "databases/records/filings/listings identify/list/describe X as", "was identified by [source] as", "is listed in", "his professional profile lists". Write the fact ("She is a chartered surveyor") and cite the record.
+- Online presence: cut "maintains an active/strong digital presence", "social media presence", unless the subject is a social media account.
 
-**C6. No hedging disclaimers.** Cut "while specific details are limited", "not widely documented", "based on available information", "in the provided sources", "maintains a low profile". If you don't know, either say so once, plainly, or say nothing. Never follow a gap with "likely" speculation.
-Also cut the corrective framings: "should be treated as X rather than Y", "this does not by itself establish", "not to be confused with", unless the reader was really at risk of that mistake.
-Also cut didactic nudges: "it's important to note", "it is worth remembering", "it is crucial to distinguish".
+**C6. No hedging disclaimers.** Cut "while specific details are limited/scarce", "not widely available/documented/disclosed", "based on available information", "in the provided/available sources", "in the search results", "maintains a low profile", "keeps personal details private", "may vary", "I've inferred". If you don't know, either say so once, plainly, or say nothing. Never follow a gap with "likely" speculation.
+Also cut the corrective framings, which appear almost only in text from mid-2026 models: "should be treated/presented as X rather than Y", "this does not by itself establish", "should be distinguished from", "not to be confused with", unless the reader was really at risk of that mistake.
+Also cut didactic nudges: "it's important to note", "it is worth remembering", "it is crucial to distinguish/differentiate ... to prevent confusion".
 
 **C7. No challenges-and-future formula.** Don't close with "Despite its [strengths], X faces challenges..." followed by "Despite these challenges, X continues to..." or speculation about future potential. If there is a real problem, state it with its specifics where it belongs.
 
 **C8. No summary endings.** No "In summary", "In conclusion", "Overall", "Ultimately", and no last sentence that restates the paragraph. End on the last piece of information.
 
-**C9. No brochure prose.** Cut nestled, in the heart of, boasts, vibrant, rich (heritage, history, tapestry), breathtaking, renowned, groundbreaking, seamless, diverse array, commitment to, "maintains an active presence on social media".
+**C9. No brochure prose.** Cut nestled, in the heart of, boasts, vibrant, rich (heritage, history, tapestry), profound, exemplifies, natural beauty, breathtaking, renowned, groundbreaking, seamless, diverse array, commitment to. Models from 2024 on use these less, so their absence proves little.
+
+**C10. Don't define a list or a title as a thing.** When the subject is a list, a collection, or a broad topic, don't open as if its name were a proper noun: "Bridges of the Mekong refers to...", "X is the chronological list of...", "X is a curated compilation of...". Start with the content: "Seven road bridges cross the Mekong in Laos."
 
 ### Language
 
 **L1. AI vocabulary.** These words are measurably overused by models and tend to arrive in clusters. One is nothing; several in a paragraph is the strongest single tell. For each, find the plain thing you meant.
-- Older set: additionally (opening a sentence), align with, boasts, bolstered, crucial, deep dive, delve, emphasizing, enduring, enhance, fostering, garner, highlight (verb), interplay, intricate, key (adjective), landscape (abstract), meticulous, pivotal, robust, showcase, tapestry (abstract), testament, underscore (verb), valuable, vibrant.
-- 2026 set: challenge, clearer, dependable, echoed, foster, leverage, matters, multifaceted, practical, prioritize, quietly, steady, universally.
+- Older set (2023 to 2025): additionally (opening a sentence), align with, boasts, bolstered, crucial, deep dive, delve, emphasizing, enduring, enhance, fostering, garner, highlight (verb), interplay, intricate/intricacies, key (adjective), landscape (abstract), meticulous/meticulously, pivotal, robust, showcase, tapestry (abstract), testament, underscore (verb), valuable, vibrant. "Delve" fell out of use in 2025.
+- 2025 to mid-2026: emphasizing, enhance, highlighting, showcasing, plus the coverage and records phrasing in C5.
+- Mid-2026 on: challenge, clearer, dependable, echoed, foster, leverage, matters, multifaceted, practical, prioritize, quietly, steady, universally. (The page sources this set to a single commercial blog, so weigh it less.)
+- Grok: causal, empirical, correlate, underscore.
 Take this list literally. A synonym of a listed word is not suspect, and swapping "crucial" for "vital" fixes nothing. Literal uses are fine (an underscore character, a physical landscape).
 
-**L2. Use "is" and "has".** Models avoid plain copulas. Prefer "is" to serves as, stands as, functions as, represents, marks, holds the distinction of being, refers to. Prefer "has" to boasts, features, offers. Prefer "was a candidate" to "ventured into politics as a candidate".
+**L2. Use "is" and "has".** Models avoid plain copulas. Prefer "is" to serves as, stands as, functions as, operates as, represents, marks, holds the distinction of being, refers to. Prefer "has" to boasts, features, maintains, offers. Prefer "was a candidate" to "ventured into politics as a candidate".
 
 **L3. No negative parallelism.** Don't define a thing by a claim nobody made.
-- "not just X, but Y" / "not only X but also Y" / "doesn't just X; it Y"
-- "it's not X, it's Y" / "not X, but Y" / "no X, no Y, just Z"
-- "Y rather than X" / "Rather than X, it Y" (the form current models favor)
+- "not just X, but Y" / "not only X but also Y" / "doesn't just X; it Y" / "isn't just X; it's Y"
+- "it's not X, it's Y" / "not X, but Y" / "no X, no Y, just Z" / "It is not X. Rather, Y"
+- "Y rather than X" / "Rather than (simply) X, it Y" (the form current models favor)
 - Across two sentences: "The engine is not what is new. What is new is the gearbox."
 State Y. Keep the contrast only when someone actually asserted X.
 
 **L4. No reflexive triples.** Don't reach for three adjectives or three short phrases to sound complete ("clarity, flow, and readability"). List what is actually there: one item, two, or five. Same for "X, Y, and other Z".
 
-**L5. Don't rotate synonyms.** If it's "the artists" the first time, it's "the artists" the next time, not "these creators" and then "the non-conformist painters". Repeating a noun is fine.
+**L5. Don't rotate synonyms.** If it's "the artists" the first time, it's "the artists" the next time, not "these creators" and then "the non-conformist painters". Repeating a noun is fine. (Some school traditions teach variation, so in human text this is weak evidence; in an edit it is still worth fixing.)
 
 **L6. Plain verbs.** wrote, not authored. Used, not utilized. Moved, not relocated. Tried, not attempted. Died, not passed away.
 
-**L7. Punctuation tics.** No em dash with spaces around it used to punch up a clause, and no spaced hyphen or en dash standing in for one ("the site is crowded - but that is the point"). Use a comma, a colon, parentheses, or a conjunction, whichever fits; see L11 before reaching for a full stop. But vary: text made only of commas and full stops, with every sentence 8 to 20 words long, is the newest tell.
+**L7. Punctuation tics.** No em dash with spaces around it used to punch up a clause, and no spaced hyphen or en dash standing in for one ("the site is crowded - but that is the point"). Use a comma, a colon, parentheses, or a conjunction, whichever fits; see L11 before reaching for a full stop. But vary: models released from September 2026 avoid em dashes entirely, so text made only of commas and full stops, with every sentence 8 to 20 words long, is the newest tell.
 
-**L8. Allow the human constructions.** Models underuse these, so they are fine and often better: "there is", "it has", flat superlatives when true ("the first", "the only"), intensifiers and qualifiers ("very", "perhaps", "tends to"), and the occasional wordy phrase ("in order to", "the fact that").
+**L8. Allow the human constructions.** Models underuse these, so they are fine and often better: "there is a", "it has a", flat superlatives when true ("the first", "the only", "one of the best"), intensifiers and qualifiers ("very", "perhaps", "tends to"), and the occasional wordy phrase ("in order to", "as a result of", "all of the", "a part of", "the fact that").
 
 **L9. Negate the verb in null results.** Don't write "we found no X". Write "we did not find X", and join several items with "or": "we did not find X or Y", not "we found no X and no Y".
 Bad: "We found no effect of dose on response and no interaction with age."
@@ -132,26 +141,37 @@ Clear-writing guides say to prefer short sentences. Applied to model prose, that
 
 ### Formatting
 
-**F1.** Headings in sentence case. No "X and Y" headings by habit ("Awards and recognition", "Challenges and future outlook"). No heading on a short piece that doesn't need one.
+**F1.** Headings in sentence case. No "X and Y" headings by habit ("Awards and recognition", "Challenges and legacy", "Future outlook"). No heading on a short piece that doesn't need one. Heading levels follow the structure: one top-level title at most, and none at all where the destination supplies the title (a wiki article, a web form, a doc with its own title field).
 **F2.** Bold only what a reader must not miss. No bolded phrases scattered through prose.
 **F3.** No inline-header bullets (`- **Label**: one sentence`) where a paragraph or a table would carry the content. No bulleting of connected reasoning.
 **F4.** No emoji as bullets or heading decoration.
 **F5.** Straight quotes and apostrophes, unless the destination's house style says otherwise.
-**F6.** No `---` rules between sections, and no markdown at all in a destination that won't render it (email, plain-text fields, commit messages, wikitext).
-**F7.** No leftover scaffolding: `[Your Name]`, `[link here]`, `(add URL)`, `2026-XX-XX`, `example.com/source1`, `PASTE_URL_HERE`, citation debris such as `oaicite` or `utm_source=`, "to be supplied".
+**F6.** No `---` rules between sections, and no markdown at all in a destination that won't render it (email, plain-text fields, commit messages, wikitext). Watch for `**bold**`, `# headings`, `[text](url)` links, and code fences (often labelled with the target language, such as ```` ```wikitext ````) pasted into such places.
+**F7.** No leftover scaffolding: `[Your Name]`, `[Year]`, `[Describe ...]`, `[link here]`, `(add URL)`, `(If available)`, `<!-- Add if available -->`, `2026-XX-XX`, `example.com/source1`, `PASTE_URL_HERE`, `INSERT_SOURCE_URL`, `SOURCE_PUBLISHER`, citation debris such as `contentReference[oaicite:1]` or `turn0search`, "to be supplied". A template's own boilerplate (a form's "add if known" hint) is not a tell.
+
+### Citations
+
+Models invent references and garble real ones. When the text cites sources, check them; a broken reference is worse than a stylistic tic because it misleads.
+
+**R1. Every reference resolves.** Open each URL. Several dead links to pages that were never archived, or to sites that never existed, mean the list was invented. Library-access links and links mangled by a bot or a paste are the usual innocent causes.
+**R2. Identifiers check out.** A DOI or ISBN must resolve, and to the work cited: a DOI that leads to an unrelated paper is invented. Check ISBN checksums. A PMID link of the form `pubmed/3` is fake.
+**R3. Book citations carry a page.** A book cited for a specific claim needs a page number or a link to the passage. A bare ISBN for a narrow fact suggests nobody read the book.
+**R4. No chatbot or broken reference debris.** Strip tracking parameters that show a chatbot found the link: `utm_source=chatgpt.com`, `utm_source=openai`, `utm_source=copilot.com`, `referrer=grok.com` (they prove the link passed through a chatbot, not that the chatbot wrote the text). Remove the `↩` back-link character pasted from rendered pages, references that are defined but never used, and named references that are used but never defined.
+If you cannot check a reference, list it under "Flag, do not guess". Never fix a reference by guessing a replacement.
 
 ### Chatter and meta
 
-**M1. No chat residue in the deliverable.** Certainly!, Of course!, Great question, You're absolutely right, Here is a..., I hope this helps, Let me know if..., Would you like me to..., "be sure to verify before publishing".
+**M1. No chat residue in the deliverable.** Certainly!, Of course!, Great question, You're absolutely right, Here is a..., "a Wikipedia-style article", "a more detailed breakdown", I hope this helps, Let me know if..., Would you like me to..., Is there anything else..., "be sure to verify before publishing". Check HTML and code comments too; residue hides there.
 **M2. No announcing.** Cut "In this section we will discuss". Say the thing. Exception: keep a roadmap where the genre or the brief requires one (the plan paragraph of an academic essay, the summary of a report), and write it as plain claims about what each part shows.
-**M3. No customer-service voice.** "I have carefully reviewed", "I apologize for any inconvenience", "please point out any specific issues and I will address them", "let's work together". Say what you did or what you think.
+**M3. No customer-service voice.** "I have carefully reviewed", "I apologize for any inconvenience this may have caused", "please point out any specific issues and I will address them", "let's work together". In a reply to criticism, also cut "this reflects my own thoughts", "considerable human effort", calling concerns "unsubstantiated speculation", and "let's focus on the content". Say what you did or what you think.
 **M4. Change summaries say what changed.** For commit messages, PR descriptions, edit notes, and changelogs:
-- Name the actual change ("added the 2024 results table"), not virtues ("improved clarity, flow, and neutrality").
-- Don't claim compliance with guidelines or standards in general terms. Cite the specific rule or say nothing.
-- Don't list what you left alone ("while preserving the original meaning", "retained existing structure").
-- Don't stress that additions are sourced, verified, or reliable.
+- Name the actual change ("added the 2024 results table"), not virtues ("refined, enhanced, enriched, streamlined", "improved clarity, flow, and neutrality", "encyclopedic tone").
+- Don't claim compliance with guidelines or standards in general terms ("ensured it adheres to", "in compliance with the style guide"). Cite the specific rule or say nothing.
+- Don't list what you left alone or meant to do ("while preserving the original meaning", "retained existing structure", "avoided promotional language", "aimed to").
+- Don't stress that additions are sourced, verified, or reliable ("added sourced content", "added verified information", "with independent, secondary sources", "improved attribution").
+- Don't itemize markup you touched ("corrected infobox parameters (image_size)", "added inline citations and internal links") unless the markup is the change.
 - Don't say you are "addressing reviewer feedback" as a virtue; say what you fixed.
-**M5. No model self-reference.** "As an AI", knowledge-cutoff notes, "as of my last update".
+**M5. No model self-reference or refusal residue.** "As an AI (language model)", "as a large language model", knowledge-cutoff notes ("as of my last update", "up to my last training update"), "I cannot offer medical advice, but I can...". Also check that the text does not stop mid-sentence where generation was cut off.
 
 ## Do not overcorrect
 
@@ -159,7 +179,7 @@ Clear-writing guides say to prefer short sentences. Applied to model prose, that
 - Don't trade a listed word for its nearest synonym. Rewrite the sentence around the fact.
 - Don't strip every dash and semicolon. Flat, uniform punctuation is its own tell.
 - Don't add fake humanity: no invented anecdotes, typos, slang, or forced informality.
-- These are not signs of AI and need no fixing: correct grammar, formal or academic register, a mix of casual and technical tone, an isolated transition word, plain or "bland" prose.
+- These are not signs of AI and need no fixing: correct grammar, formal or academic register, a mix of casual and technical tone or of clinical and emotional language, an isolated transition word ("Additionally", "Consequently", "Notably"), plain or "bland" prose, and "fancy" or academic word choice. Detector scores are not evidence either: they have real error rates and are thrown off by paraphrase and formatting.
 - Technical precision outranks style. Never loosen a number, a caveat that changes what the reader should do, or a term of art to satisfy a rule here.
 - Don't merge every short sentence. One that carries a fact, opens the piece, or lands a real conclusion can stay. The aim is mixed length, with no run of three or four short ones.
 - Don't fix a tell with its neighbour. Replacing a dash with a full stop trades L7 for L10. Replacing "not X but Y" with "Y rather than X" trades one form of L3 for another.
@@ -178,7 +198,7 @@ If the text lives where someone else is editing it (a shared document, a synced 
 
 ## Scripts
 
-- `scripts/unslop_lint.py`: the checker. Regex rules for C1, C2, C4, C6, C8, C9, L1, L2, L3, L6, L7, L9, L10, M1, M2, M5, and F7, a short-sentence check for L10, and sentence statistics. Options: `--only RULES`, `--skip RULES`, `--no-stats`. It skips quotations of four words or more, and in .tex files it skips the preamble, comments, figures, citations, and list items.
+- `scripts/unslop_lint.py`: the checker. Regex rules for C1 to C6, C8 to C10, L1, L2, L3, L6, L7, L9, L10, M1 to M5, F7, and R4, a short-sentence check for L10, and sentence statistics. Options: `--only RULES`, `--skip RULES`, `--no-stats`. It skips quotations of four words or more, and in .tex files it skips the preamble, comments, figures, citations, and list items.
 - `scripts/test_unslop_lint.py`: regression tests. Run after changing any rule, and add a case for every false positive or miss that gets fixed.
 
 ## Quick example

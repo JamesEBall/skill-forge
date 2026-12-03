@@ -36,7 +36,7 @@ SHORT = 10  # a sentence of this many words or fewer is a signpost candidate
 L1_OLD = [
     "additionally", r"align(?:s|ed|ing)?\s+with", "boasts?", "bolstered", "crucial", r"deep\s+dive",
     "delv(?:e|es|ing)", "emphasi[sz]ing", "enduring", "enhanc(?:e|es|ed|ing)", "foster(?:s|ed|ing)?",
-    "garner(?:s|ed)?", "interplay", "intricate", "landscape", "meticulous(?:ly)?", "pivotal", "robust",
+    "garner(?:s|ed)?", "interplay", "intricac(?:y|ies)", "intricate", "landscape", "meticulous(?:ly)?", "pivotal", "robust",
     "showcas(?:e|es|ing)", "tapestry", "testament", "underscor(?:e|es|ed|ing)", "vibrant",
 ]
 L1_NEW = ["leverag(?:e|es|ed|ing)", "multifaceted", "prioriti[sz](?:e|es|ed|ing)", "quietly"]
@@ -45,30 +45,48 @@ L1_NEW = ["leverag(?:e|es|ed|ing)", "multifaceted", "prioriti[sz](?:e|es|ed|ing)
 RULES = [
     ("C1", r"\b(?:stands? as|serves? as a reminder|a testament to|pivotal (?:role|moment)|"
            r"crucial (?:role|moment)|key (?:role|moment)|setting the stage for|marks? a shift|"
+           r"(?:vital|significant) (?:role|moment)|key turning point|focal point|forms? part of the wider|"
            r"evolving landscape|indelible mark|deeply rooted|lasting legacy|enduring legacy|"
-           r"has sparked debate|raises questions about)\b",
+           r"has sparked debate|raises questions about|"
+           r"(?:has|have) shaped (?:the )?(?:conversations?|discussions?|debates?) (?:about|around|on))\b",
      "say what happened; drop the claim of importance"),
     ("C2", r",\s+(?:highlighting|underscoring|emphasi[sz]ing|reflecting|symboli[sz]ing|showcasing|"
-           r"ensuring|fostering|contributing to|demonstrating|illustrating)\b",
+           r"ensuring|fostering|cultivating|encompassing|enhancing|contributing to|demonstrating|illustrating)\b",
      "analysis tail: end the sentence at the fact"),
-    ("C4", r"\b(?:experts (?:argue|say|believe)|observers note|critics (?:say|argue)|"
+    ("C3", r"\b(?:(?:is|are|was|were|became|been) (?:(?:particularly|widely|closely|also) )?associated with|"
+           r"in association with|in connection (?:with|to))\b",
+     "vague link: say what the relationship was (ran it, funded it, taught there)"),
+    ("C4", r"\b(?:experts (?:argue|say|believe)|observers (?:note|have (?:noted|cited))|"
+           r"(?:some )?critics (?:say|argue)|several (?:sources|publications)|"
            r"is widely regarded|industry reports suggest|studies (?:show|suggest)|"
            r"it has been argued)\b",
      "name the source or drop the claim"),
+    ("C5", r"\b(?:independent coverage|(?:local|regional|national|international) media outlets|"
+           r"trade publications|(?:music|business|tech|industry) outlets|"
+           r"(?:databases?|records|listings|filings|materials) (?:identify|list|describe)|"
+           r"was identified by|professional profile (?:lists|identifies)|"
+           r"(?:active|strong) (?:digital|online|social media) presence|social media presence)\b",
+     "narrating the sources: state the fact and cite it"),
     ("C6", r"\b(?:it(?:'s| is) (?:important|worth|crucial) (?:to note|noting|remembering|to distinguish)|"
-           r"while specific details are limited|based on available information)\b",
+           r"while specific details are (?:limited|scarce)|based on available information|"
+           r"not widely (?:available|documented|disclosed)|in the (?:provided|available) (?:sources|search results)|"
+           r"maintains a low profile|keeps personal details private|I've inferred|"
+           r"does not by itself establish|should be distinguished from|"
+           r"should be (?:treated|presented) as\b[^.]{0,60}\brather than)\b",
      "cut the disclaimer or nudge"),
     ("C8", r"(?:^|(?<=[.!?]\s))(?:In summary|In conclusion|Overall|Ultimately|To sum up)\b,?",
      "no summary opener: end on the last piece of information"),
     ("C9", r"\b(?:nestled|in the heart of|breathtaking|renowned|groundbreaking|seamless(?:ly)?|"
-           r"diverse array|rich (?:heritage|history|tapestry))\b",
+           r"diverse array|rich (?:heritage|history|tapestry)|profound|exemplif(?:y|ies)|natural beauty)\b",
      "brochure prose: state the fact"),
+    ("C10", r"\b(?:is the chronological list of|is a curated (?:compilation|list|collection) of)\b",
+     "list or title treated as a thing: open with the content"),
     ("L1", r"\b(?:" + "|".join(L1_OLD + L1_NEW) + r")\b",
      "AI vocabulary: find the plain thing you meant (literal uses are fine)"),
-    ("L2", r"\b(?:serves? as|functions? as|holds the distinction of being)\b",
+    ("L2", r"\b(?:serves? as|functions? as|operates? as|holds the distinction of being)\b",
      "use 'is' or 'has'"),
     ("L3", r"\b(?:not just\b[^.]{0,80}\bbut|not only\b[^.]{0,80}\bbut(?: also)?|"
-           r"(?:doesn't|does not) just\b|it(?:'s| is) not\b[^.]{0,60}[,;] it(?:'s| is)\b|"
+           r"(?:doesn't|does not|isn't|is not) just\b|it(?:'s| is) not\b[^.]{0,60}[,;] it(?:'s| is)\b|"
            r"rather than)\b",
      "negative parallelism: state Y; keep the contrast only if someone asserted X"),
     ("L3", r"\b(?:is|are|was|were) not what (?:is|was|makes?)\b[^.]{0,80}\.\s+What (?:is|was|makes?)\b",
@@ -82,15 +100,34 @@ RULES = [
      "enumeration signpost: open with what the source or evidence says about it"),
     ("L10", r"(?:^|(?<=[.!?]\s))(?:This|That|It) (?:matters|is the point|is the key|changes everything)\.",
      "punchline sentence: fold it into the sentence that carries the fact, or cut"),
-    ("M1", r"\b(?:Certainly!|Of course!|Great question|I hope this helps|Let me know if|"
-           r"Would you like me to)\b", "chat residue"),
+    ("M1", r"(?:\bCertainly!|\bOf course!|\bGreat question|\bYou're absolutely right|\bI hope this helps|"
+           r"\bLet me know if|\bWould you like me to|\b[Ii]s there anything else|\ba more detailed breakdown|"
+           r"\bWikipedia-style article)", "chat residue"),
     ("M2", r"\b(?:In this (?:section|essay|article|post),? (?:we|I) will (?:discuss|explore|look at)|"
            r"This (?:paper|report) is organi[sz]ed as follows)\b",
      "announcing: say the thing (keep a roadmap only where the genre or brief requires one)"),
-    ("M5", r"\b(?:As an AI|as of my last (?:update|knowledge))\b", "model self-reference"),
-    ("F7", r"\[(?:Your Name|link here|citation needed)\]|\(add URL\)|PASTE_URL_HERE|oaicite|utm_source=",
+    ("M3", r"\b(?:I have carefully reviewed|apologi[sz]e for any inconvenience|"
+           r"please point (?:them|these|it) out|unsubstantiated speculation)\b",
+     "customer-service voice: say what you did or what you think"),
+    ("M4", r"\b(?:streamlined|enriched|encyclopedic tone|neutral tone|ensur(?:ed|ing) (?:that )?[^.]{0,40}adheres? to|"
+           r"in compliance with|added (?:sourced|verified)|improved attribution|"
+           r"(?:addressed|addressing|per) reviewer feedback)\b",
+     "change summary: name the change, not its virtues (M4)"),
+    ("M5", r"\b(?:As an AI|as a large language model|as of my last (?:update|knowledge)|"
+           r"my last training update|I cannot (?:offer|provide|give) (?:medical|legal|financial) advice)\b",
+     "model self-reference"),
+    # F7 and R4 run on the raw text (see RAW), so they see URLs, comments, and code.
+    ("F7", r"\[(?:Your [A-Z][a-z]+(?: [A-Z][a-z]+)*|Year|link here|Describe[^\]]*|Article Title \d*)\]|"
+           r"\((?i:add (?:your )?[^)]*URL[^)]*|if available)\)|<!--\s*(?i:add if available)|"
+           r"\b(?:PASTE|INSERT)_[A-Z0-9_]+|SOURCE_PUBLISHER|contentReference|oaicite|turn\d+search|"
+           r"\b20\d\d-[Xx]{2}-[Xx]{2}|\bexample\.com/",
      "leftover scaffolding"),
+    ("R4", r"[?&](?:utm_source=[\w.]+|referrer=grok\.com)|↩",
+     "chatbot or broken reference debris: strip it, then check the reference (R1 to R3)"),
 ]
+
+
+RAW = {"F7", "R4"}  # checked on the unstripped text, case-sensitively
 
 
 def compile_rules(rules=RULES, only=None, skip=None):
@@ -100,7 +137,7 @@ def compile_rules(rules=RULES, only=None, skip=None):
             continue
         if skip and name in skip:
             continue
-        out.append((name, re.compile(pat, re.I), advice))
+        out.append((name, re.compile(pat, 0 if name in RAW else re.I), advice))
     return out
 
 
@@ -233,7 +270,15 @@ def lint_text(text, rules, tex=False):
     for i, line in enumerate(clean.split("\n"), 1):
         masked = mask_quotes(line)
         for name, rx, advice in rules:
+            if name in RAW:
+                continue
             for m in rx.finditer(masked):
+                hits.append((i, name, m.group(0).strip(), advice))
+    for i, line in enumerate(text.split("\n"), 1):
+        for name, rx, advice in rules:
+            if name not in RAW:
+                continue
+            for m in rx.finditer(line):
                 hits.append((i, name, m.group(0).strip(), advice))
     sents = sentences("\n".join(mask_quotes(l) for l in strip_lists(text, tex=tex).split("\n")))
     if any(name == "L10" for name, _, _ in rules):

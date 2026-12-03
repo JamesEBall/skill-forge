@@ -36,6 +36,26 @@ HIT = [
     ("In conclusion, the method works.", "C8", "In conclusion"),
     ("The policy aligns with the plan.", "L1", "aligns with"),
     ("I hope this helps!", "M1", "I hope this helps"),
+    # added from the December 2026 revision of the Wikipedia page
+    ("He was widely associated with the reform movement.", "C3", "associated with"),
+    ("The firm is profiled by trade publications and regional outlets.", "C5", "trade publications"),
+    ("Company filings identify her as a director.", "C5", "filings identify"),
+    ("The band maintains an active social media presence.", "C5", "social media presence"),
+    ("The figure should be treated as an estimate rather than a measurement.", "C6", "should be treated as"),
+    ("Details are not widely documented.", "C6", "not widely documented"),
+    ("The work has shaped conversations about urban design.", "C1", "shaped conversations about"),
+    ("Mekong bridges is the chronological list of crossings.", "C10", "chronological list of"),
+    ("The clinic operates as a referral centre.", "L2", "operates as"),
+    ("Is there anything else you need?", "M1", "Is there anything else"),
+    ("I have carefully reviewed the draft and apologize for any inconvenience.", "M3", "carefully reviewed"),
+    ("Streamlined the lead and ensured the text adheres to the style guide.", "M4", "Streamlined"),
+    ("Addressed reviewer feedback.", "M4", "reviewer feedback"),
+    ("Contact [Your Email Address] by 2025-XX-XX.", "F7", "[Your Email Address]"),
+    ("See https://example.com/source1 for details.", "F7", "example.com/"),
+    ("See INSERT_SOURCE_URL_01 for details.", "F7", "INSERT_SOURCE_URL_01"),
+    ("The report ([source](https://bbc.co.uk/x?utm_source=chatgpt.com)) says so.", "R4", "utm_source=chatgpt.com"),
+    ("The bridge opened in 1994.contentReference[oaicite:1]", "F7", "contentReference"),
+    ("Source text ↩", "R4", "↩"),
 ]
 
 CLEAN = [
@@ -49,6 +69,9 @@ CLEAN = [
     ('She wrote that "it is not just a tool, but a partner for everyone".', "L3"),  # quoted wording
     ("We did not find an effect of dose.", "L9"),
     ("- Drainage.\n- A second lane.\n- Lighting.", "L10"),                   # list items are not signposts
+    ("Call `db.insert_row()` to add a record.", "F7"),                         # code identifier, not a placeholder
+    ("The risk factors associated with smoking are well known.", "C3"),       # technical use of "associated with"
+    ("The results were cited in the 2019 review.", "C5"),                     # plain citation
 ]
 
 
