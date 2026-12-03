@@ -11,6 +11,8 @@ rule (or no hit at all when the rule is "*"). Add a case here whenever a false
 positive or a miss is fixed, so it stays fixed.
 """
 
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -237,6 +239,73 @@ class DocxReader(unittest.TestCase):
         self.assertEqual(lines[1], "The project in the Lao PDR follows *Strategy 2030*.[^2]")
         self.assertEqual(lines[2], "| Item | Amount |")
         self.assertEqual(lines[-1], "[^2]: ADB. 2018. Strategy 2030.")
+
+
+class UnslopPass(unittest.TestCase):
+    """The unslop pass inside adb_lint: prefix, line numbers, footnote masking."""
+
+    LINES = [
+        "# Background",                                                  # 1
+        "The institute stands as a model for the region.",               # 2
+        "| Item | Amount |",                                             # 3
+        "",                                                              # 4
+        "ADB approved the loan in 2023 for 27 villages and 11 towns.",   # 5
+        "The first is cost. The second is noise.",                       # 6
+        "",                                                              # 7
+        "[^1]: ADB. 2023. Annual Report.",                               # 8
+        "[^2]: Ibid. Short note here.",                                  # 9
+        "[^3]: The data are from the survey.",                           # 10
+    ]
+
+    def test_prefix_and_line_numbers(self):
+        for unit in ("line", "block"):
+            with self.subTest(unit=unit):
+                hits, _ = adb_lint.unslop_pass(self.LINES, unit)
+                found = {(h[0], h[1]) for h in hits}
+                self.assertIn((2, "unslop:C1"), found)
+                self.assertIn((6, "unslop:L10"), found)
+                self.assertTrue(all(h[1].startswith("unslop:") for h in hits))
+
+    def test_docx_blocks_are_paragraphs(self):
+        # In a .docx each block is a paragraph: a heading without a period
+        # must not run into the next block and hide its short sentence.
+        lines = ["Spillovers", "The second is noise."]
+        hits, _ = adb_lint.unslop_pass(lines, "block")
+        self.assertIn((2, "unslop:L10"), {(h[0], h[1]) for h in hits})
+
+    def test_footnotes_and_tables_are_blanked(self):
+        hits, _ = adb_lint.unslop_pass(self.LINES, "line")
+        self.assertEqual([h for h in hits if h[0] in (3, 8, 9, 10)], [])
+        body = ["The project builds a road that links 27 villages to the port."] * 5
+        notes = ["[^%d]: Ibid. See p. 4." % i for i in range(1, 11)]
+        _, with_notes = adb_lint.unslop_pass(body + notes, "line")
+        _, without = adb_lint.unslop_pass(body, "line")
+        self.assertEqual(with_notes, without)
+        self.assertEqual(with_notes["short_share"], 0)
+
+    def test_flag_turns_it_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "t.md")
+            Path(path).write_text("\n".join(self.LINES) + "\n", encoding="utf-8")
+            on, off = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(on):
+                adb_lint.main(["adb_lint.py", "--no-abbr", path])
+            with contextlib.redirect_stdout(off):
+                adb_lint.main(["adb_lint.py", "--no-abbr", "--no-unslop", path])
+        self.assertIn("[unslop:C1]", on.getvalue())
+        self.assertIn("[unslop:L10]", on.getvalue())
+        self.assertRegex(on.getvalue(), r"t\.md:6  \[unslop:L10\]")
+        self.assertNotIn("unslop", off.getvalue())
+
+    def test_bundled_copy_matches_unslop_skill(self):
+        # adb-style bundles unslop_lint.py so it works when synced alone.
+        # When the unslop skill sits beside it, the two copies must agree.
+        here = Path(__file__).resolve().parent
+        sibling = here.parent.parent / "unslop" / "scripts" / "unslop_lint.py"
+        if not sibling.exists():
+            self.skipTest("unslop skill not installed beside adb-style")
+        self.assertEqual((here / "unslop_lint.py").read_bytes(), sibling.read_bytes(),
+                         "copy skills/unslop/scripts/unslop_lint.py into adb-style/scripts")
 
 
 if __name__ == "__main__":

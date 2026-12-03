@@ -168,10 +168,10 @@ def strip_markup(text, tex=False):
     else:
         text = re.sub(r"```.*?```", _keep_lines, text, flags=re.S)
         text = re.sub(r"`[^`\n]*`", "CODE", text)
-        text = re.sub(r"(?m)^\s{0,3}#{1,6}\s.*$", "", text)
-        text = re.sub(r"(?m)^\s*\|.*\|\s*$", "", text)
+        text = re.sub(r"(?m)^[ \t]{0,3}#{1,6}[ \t].*$", "", text)
+        text = re.sub(r"(?m)^[ \t]*\|.*\|[ \t]*$", "", text)
         text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
-        text = re.sub(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+", "", text)
+        text = re.sub(r"(?m)^[ \t]*(?:[-*+]|\d+[.)])[ \t]+", "", text)
         text = re.sub(r"[*_]{1,3}([^*_\n]+)[*_]{1,3}", r"\1", text)
     return text
 
@@ -187,7 +187,7 @@ def strip_lists(text, tex=False):
     if tex:
         text = _LIST.sub(_keep_lines, text)
     else:
-        text = re.sub(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+.*$", "", text)
+        text = re.sub(r"(?m)^[ \t]*(?:[-*+]|\d+[.)])[ \t]+.*$", "", text)
     return strip_markup(text, tex=tex)
 
 
@@ -199,6 +199,11 @@ def mask_quotes(line):
 
 
 _ABBR = re.compile(r"\b(?:e\.g|i\.e|et al|cf|vs|Fig|Figs|No|pp?|para|sec|Dr|Mr|Mrs|Ms|Prof|St|approx|ca)\.$", re.I)
+
+
+def _first(flat, start):
+    """Index of the first non-space character at or after start (the sentence's real line)."""
+    return start + len(flat[start:]) - len(flat[start:].lstrip())
 
 
 def sentences(text):
@@ -217,11 +222,11 @@ def sentences(text):
             if _ABBR.search(flat[start:m.start() + 1].strip()):
                 continue
             if chunk:
-                out.append((offset_line + para[:start].count("\n"), chunk))
+                out.append((offset_line + para[:_first(flat, start)].count("\n"), chunk))
             start = m.end()
         tail = flat[start:].strip()
         if tail:
-            out.append((offset_line + para[:start].count("\n"), tail))
+            out.append((offset_line + para[:_first(flat, start)].count("\n"), tail))
         line_no += para.count("\n")
     return out
 

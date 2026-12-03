@@ -16,9 +16,9 @@ The job has two halves: review the content, then change it. Do both. A list of p
 3. **Read the whole text once before changing anything.** While reading, build two inventories:
    - every ADB member, country, organization, project, and currency named;
    - every date, year range, number with a unit, and citation.
-4. **Run the checker:** `python3 scripts/adb_lint.py FILE` (add `--board` for a Board document). It reads .md, .txt, and .docx; save pasted text to a temporary file first. It prints candidate violations in document order, then a count of every abbreviation in each part (main text, each appendix, each table) with flags for the three-uses rule, late or missing definitions, two-letter abbreviations, wrong expansions, and abbreviations in headings. Use that count instead of counting by hand. The checker cannot see context, so treat each hit as a question, and do not treat a clean run as a pass. It cannot tell front matter, figures, or boxes from the text around them; check abbreviations there by eye.
+4. **Run the checker:** `python3 scripts/adb_lint.py FILE` (add `--board` for a Board document). It reads .md, .txt, and .docx; save pasted text to a temporary file first. It prints candidate violations in document order, then a count of every abbreviation in each part (main text, each appendix, each table) with flags for the three-uses rule, late or missing definitions, two-letter abbreviations, wrong expansions, and abbreviations in headings. Use that count instead of counting by hand. The checker cannot see context, so treat each hit as a question, and do not treat a clean run as a pass. It cannot tell front matter, figures, or boxes from the text around them; check abbreviations there by eye. The checker then runs the unslop pass on the same text: AI-writing tells from unslop's Naughty List, prefixed `unslop:` (for example `[unslop:L10]` for a short signpost sentence), at the same line or block numbers, and sentence statistics with footnotes and table rows left out, so citations do not inflate the short-sentence share. Add `--no-unslop` to skip it.
 5. **Review.** Go through the checklist below section by section and note each violation with its location.
-6. **Revise** at the chosen depth. Apply the fixes in this order, because earlier passes remove text that later passes would otherwise polish: clear writing, then names and terminology, then abbreviations, then mechanics (numbers, dates, currencies, ranges, punctuation, capitalization), then lists, cross-references, footnotes, tables, and figures.
+6. **Revise** at the chosen depth. Apply the fixes in this order, because earlier passes remove text that later passes would otherwise polish: clear writing, then names and terminology, then abbreviations, then mechanics (numbers, dates, currencies, ranges, punctuation, capitalization), then lists, cross-references, footnotes, tables, and figures. In the clear-writing pass, also apply unslop's Naughty List (the `unslop` skill's SKILL.md) at the matching depth: mechanical depth uses unslop's light depth, copyedit uses standard, and substantive uses heavy. Clear every `unslop:` hit from step 4 or leave it on purpose. Where the two style guides pull in different directions, follow "When the two conflict" below.
 7. **Recheck the result.** Abbreviations are the usual casualty of editing. Run `python3 scripts/adb_abbr.py FILE` on the revised text and clear or query every flag: after cuts, a term may have dropped below three uses, or its first appearance may no longer be the spelled-out one.
 8. **Deliver** three things: the revised text in the same format it arrived in; a short change summary grouped by rule (not line by line, unless asked); and a list of queries for the author covering anything in "Flag, do not guess".
 
@@ -60,6 +60,10 @@ Authors expect a redline they can accept or reject, so edit the file itself.
 - Legal documents, minutes, chair's summaries, and annual-meeting texts, which have their own capitalization and honorific conventions.
 - Established publications (*Asian Development Outlook*, *Key Indicators*) that present negative numbers their own way.
 
+## When the two conflict
+
+ADB rules win on mechanics and names: American spelling, the serial comma, en and em dashes, abbreviations, and member names. Unslop wins on wording and emptiness: puffery, filler, vague attribution, and sentences that say nothing. So whether a dash stays is unslop's call (L7), but a dash that stays takes ADB's form (an em dash with no spaces, an en dash in ranges); and an empty sentence goes even when it is correct ADB prose. Do not satisfy ADB's preference for short sentences by splitting a sentence into short signpost sentences that unslop flags as L10 ("The first is cost."); shorten it by cutting words, or join the signpost to the sentence that carries the fact.
+
 ## Flag, do not guess
 
 Put these in the author queries instead of inventing an answer:
@@ -78,7 +82,7 @@ Put these in the author queries instead of inventing an answer:
 
 ### 1. Clear writing
 
-Not applied at mechanical depth.
+Not applied at mechanical depth, except unslop's Naughty List at its light depth (Procedure step 6).
 
 Phrase level (copyedit and substantive depth):
 
@@ -294,7 +298,9 @@ For a review-only request, replace "Revised text" with a findings table: locatio
 - `references/abbreviations.md`: common ADB abbreviations with exact expansions, article usage, units of measurement.
 - `references/citations.md`: footnote reference models for every source type.
 - `references/tables-and-layout.md`: tables, figures, boxes, headings, appendixes, glossary, page numbers, photo captions.
-- `scripts/adb_lint.py`: the checker. Regex rules for mechanical checks, followed by the abbreviation count. Options: `--board`, `--only RULES`, `--skip RULES`, `--no-abbr`.
+- The `unslop` skill (`../unslop/SKILL.md`, installed beside this one): the Naughty List of AI-writing tells, its edit depths, and "Do not overcorrect". Read it before the clear-writing pass at any depth.
+- `scripts/adb_lint.py`: the checker. Regex rules for mechanical checks, followed by the abbreviation count and the unslop pass. Options: `--board`, `--only RULES`, `--skip RULES` (ADB rules only), `--no-abbr`, `--no-unslop`.
+- `scripts/unslop_lint.py`: a copy of the unslop skill's checker, bundled so the unslop pass works when adb-style is installed alone. When the unslop rules change, copy the new script here; `test_adb_lint.py` fails while the two copies differ.
 - `scripts/adb_abbr.py`: the abbreviation count on its own, per part, checked against `references/abbreviations.md`.
 - `scripts/adb_text.py`: how .docx files are read; run it on a file to print the numbered blocks the checker sees.
 - `scripts/test_adb_lint.py`: regression tests. Run after changing any rule, and add a case for every false positive or miss that gets fixed.

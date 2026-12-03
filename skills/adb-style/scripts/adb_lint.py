@@ -8,15 +8,27 @@ Usage:
     python3 adb_lint.py --only members,abbr FILE
     python3 adb_lint.py --skip wordy,punct FILE
     python3 adb_lint.py --no-abbr FILE       # skip the abbreviation count
+    python3 adb_lint.py --no-unslop FILE     # skip the unslop (AI-writing) pass
 
 Prints one line per hit, in document order:
 
     file:line:col  [rule]  "matched text"  ->  advice
 
 then the per-part abbreviation count from adb_abbr.py (three-uses rule,
-first-mention definitions, two-letter abbreviations, headings). For a .docx,
-"line" is the block number (paragraph or table row) and tracked changes are
-read as if accepted; see adb_text.py.
+first-mention definitions, two-letter abbreviations, headings), then the
+unslop pass:
+
+    file:line  [unslop:rule]  "matched text"  ->  advice
+
+with sentence statistics (median length, share of sentences of 10 words or
+fewer, longest run of short ones). The unslop pass runs the Naughty List
+checker (unslop_lint.py, a copy of the unslop skill's script bundled here so
+adb-style works on its own) on the same lines, so a .docx hit has the same
+block number. Footnote lines ("[^3]: ...") and table rows are blanked first:
+short citations would otherwise swamp the short-sentence statistics.
+
+For a .docx, "line" is the block number (paragraph or table row) and tracked
+changes are read as if accepted; see adb_text.py.
 
 Every hit is a candidate, not a verdict. The checks are regular expressions.
 Text in italics and quotations of four words or more is skipped for the name,
@@ -27,7 +39,8 @@ the text complies: parallel lists, active voice, and anything that needs
 judgment are not checked here.
 
 Standard library only. Exit status is 0 whether or not there are hits.
-Run test_adb_lint.py after changing any rule.
+Run test_adb_lint.py after changing any rule, and after copying a new
+unslop_lint.py from the unslop skill.
 """
 
 import re
@@ -38,6 +51,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from adb_abbr import LIST_PLAIN, LIST_ROW, report as abbr_report  # noqa: E402
 from adb_text import read_lines  # noqa: E402
+import unslop_lint  # noqa: E402  (bundled copy of skills/unslop/scripts/unslop_lint.py)
 
 I = re.IGNORECASE
 MONTHS = (
@@ -238,8 +252,56 @@ def lint_lines(lines, rules):
     return sorted(hits)
 
 
+FOOTNOTE = re.compile(r"^\s*\[\^[^\]]+\]:")
+TABLE_ROW = re.compile(r"^\s*\|")
+
+
+def unslop_pass(lines, unit="line", rules=None):
+    """Run the unslop checker on the lines adb_lint reads.
+
+    Returns (hits, stats). Hits are (line number, "unslop:" + rule id, matched
+    text, advice); line numbers match lint_lines (block numbers for a .docx).
+    Footnote lines and table rows are blanked first, so citations do not count
+    as short sentences. For a .docx every block is its own paragraph, so a
+    heading or a paragraph without a final period cannot run into the next.
+    """
+    rules = unslop_lint.compile_rules() if rules is None else rules
+    kept = ["" if FOOTNOTE.match(l) or TABLE_ROW.match(l) else l for l in lines]
+    if unit == "block":
+        hits, st = unslop_lint.lint_text("\n\n".join(kept), rules)
+        hits = [((n + 1) // 2, r, m, a) for n, r, m, a in hits]
+    else:
+        hits, st = unslop_lint.lint_text("\n".join(kept), rules)
+    return [(n, "unslop:" + r, m, a) for n, r, m, a in hits], st
+
+
+def unslop_report(name, lines, unit):
+    hits, st = unslop_pass(lines, unit)
+    out = []
+    for lineno, rule_id, shown, advice in hits:
+        if len(shown) > 60:
+            shown = shown[:57] + "..."
+        out.append(f'{name}:{lineno}  [{rule_id}]  "{shown}"  ->  {advice}')
+    counts = Counter(h[1] for h in hits)
+    by_rule = ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "none"
+    out.append(f"\n{name}: unslop {len(hits)} candidate(s): {by_rule}")
+    if st:
+        short = unslop_lint.SHORT
+        out.append(f"{name}: {st['sentences']} sentences (footnotes and tables excluded), "
+                   f"median {st['median']:.0f} words, {st['short_share']:.0%} of {short} words or fewer, "
+                   f"{st['mid_share']:.0%} between 8 and 20, longest run of short sentences "
+                   f"{st['longest_short_run']}")
+        if st["short_share"] > 0.20:
+            out.append(f"{name}: more than one sentence in five is short. Check each for L10 and merge.")
+        if st["mid_share"] > 0.85:
+            out.append(f"{name}: nearly every sentence is 8 to 20 words. Vary the length (L7).")
+    else:
+        out.append(f"{name}: too few sentences for statistics")
+    return "\n".join(out)
+
+
 def main(argv):
-    args, board, abbr, only, skip = [], False, True, None, None
+    args, board, abbr, unslop, only, skip = [], False, True, True, None, None
     it = iter(argv[1:])
     for a in it:
         if a in {"-h", "--help"}:
@@ -249,6 +311,8 @@ def main(argv):
             board = True
         elif a == "--no-abbr":
             abbr = False
+        elif a == "--no-unslop":
+            unslop = False
         elif a in {"--only", "--skip"} or a.startswith(("--only=", "--skip=")):
             value = a.split("=", 1)[1] if "=" in a else next(it, "")
             ids = {v.strip() for v in value.split(",") if v.strip()}
@@ -271,6 +335,8 @@ def main(argv):
         if abbr:
             text, _ = abbr_report(name, lines, unit)
             print("\n" + text)
+        if unslop:
+            print("\n" + unslop_report(name, lines, unit))
         print("\nEach hit is a question, not a verdict; a clean run does not prove compliance.\n")
     return 0
 

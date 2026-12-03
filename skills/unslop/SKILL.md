@@ -199,6 +199,7 @@ If the text lives where someone else is editing it (a shared document, a synced 
 ## Scripts
 
 - `scripts/unslop_lint.py`: the checker. Regex rules for C1 to C6, C8 to C10, L1, L2, L3, L6, L7, L9, L10, M1 to M5, F7, and R4, a short-sentence check for L10, and sentence statistics. Options: `--only RULES`, `--skip RULES`, `--no-stats`. It skips quotations of four words or more, and in .tex files it skips the preamble, comments, figures, citations, and list items.
+- The `adb-style` skill bundles a copy of `unslop_lint.py` and runs it inside its own checker. After changing a rule here, copy the script to `../adb-style/scripts/` too; its tests fail while the copies differ.
 - `scripts/test_unslop_lint.py`: regression tests. Run after changing any rule, and add a case for every false positive or miss that gets fixed.
 
 ## Quick example

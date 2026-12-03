@@ -102,6 +102,16 @@ class Cases(unittest.TestCase):
         hits, _ = U.lint_text(tex, RULES, tex=True)
         self.assertEqual(hits[0][0], 5)
 
+    def test_markdown_line_numbers_survive_stripping(self):
+        # Headings, table rows, and list items after a blank line must not
+        # swallow the newline before them.
+        md = "Intro line.\n\n# Heading\n\n| a | b |\n\n- item\n\nThe institute stands as a model."
+        hits, _ = U.lint_text(md, RULES)
+        self.assertEqual({h[0] for h in hits}, {9}, hits)
+        # A sentence right under a heading belongs to its own line, not the heading's.
+        hits, _ = U.lint_text("# Heading\nThe first is cost. The second is noise.", RULES)
+        self.assertEqual({h[0] for h in hits}, {2}, hits)
+
     def test_stats(self):
         text = " ".join(["This one is short."] * 6 + ["This sentence is a good deal longer than the others in the sample text here."] * 2)
         _, st = U.lint_text(text, RULES)
